@@ -366,10 +366,31 @@
 		};
 
 		const bytesToStr = (bytes: Uint8Array): string => {
+			// 真正的 UTF-8 解码：把多字节序列组合成 Unicode 码点（fromCharCode 只能处理单字节/Latin-1，中文会乱码）
 			let result = '';
-			const CHUNK = 0x8000;
-			for (let i = 0; i < bytes.length; i += CHUNK) {
-				result += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CHUNK)) as any);
+			let i = 0;
+			while (i < bytes.length) {
+				const b = bytes[i];
+				let codePoint: number;
+				let len: number;
+				if (b < 0x80) {
+					codePoint = b;
+					len = 1;
+				} else if ((b & 0xe0) === 0xc0) {
+					codePoint = ((b & 0x1f) << 6) | (bytes[i + 1] & 0x3f);
+					len = 2;
+				} else if ((b & 0xf0) === 0xe0) {
+					codePoint = ((b & 0x0f) << 12) | ((bytes[i + 1] & 0x3f) << 6) | (bytes[i + 2] & 0x3f);
+					len = 3;
+				} else if ((b & 0xf8) === 0xf0) {
+					codePoint = ((b & 0x07) << 18) | ((bytes[i + 1] & 0x3f) << 12) | ((bytes[i + 2] & 0x3f) << 6) | (bytes[i + 3] & 0x3f);
+					len = 4;
+				} else {
+					codePoint = 0xfffd; // 无效字节，用替换字符
+					len = 1;
+				}
+				result += String.fromCodePoint(codePoint);
+				i += len;
 			}
 			return result;
 		};
