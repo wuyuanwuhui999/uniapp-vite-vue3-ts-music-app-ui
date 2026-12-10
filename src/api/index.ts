@@ -42,6 +42,6 @@ export default {
   circleWebsocket: '/service/circle/ws',// 音乐圈动态
   getCircleByLastUpdateTime:'/service/circle/getCircleByLastUpdateTime',// 音乐圈动态
   getChatHistory: "/service/agent/getChatHistory",// ai聊天
-  chatWs: "/service/agent/ws/chat",// ai聊天
+  chat: "/service/agent/chat",// ai聊天（HTTP 流式）
   getModelList: "/service/chat/getModelList",// ai聊天
 };

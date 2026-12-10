@@ -42,7 +42,7 @@ export type MusicType = {
 	bigPackId : number, // 未使用字段
 	finalId : number, // 未使用字段
 	audioId : number, // 音频id
-	similarAudioId : number, // 未使用字段
+	similarAudioId : string, // 未使用字段
 	isHot : number, // 是否热门
 	albumAudioId : number, // 音频专辑id
 	audioGroupId : number, // 歌曲组id
@@ -268,7 +268,7 @@ export interface PayloadInterface {
   chatId:string; // 替换为实际聊天ID
   prompt: string;
   showThink:boolean;
-  language:string;
+  tenant_id?:string;
 };
 
 export interface DocumentInterface {

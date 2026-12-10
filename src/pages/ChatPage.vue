@@ -138,12 +138,12 @@
     } from "../service";
 	import { useStore } from "../stores/useStore";
 	import PopupComponent from "../components/PopupComponent.vue";
-	import {LanguageEnum,LanguageMap} from '../enum/index';
+	import {LanguageEnum} from '../enum/index';
 
 	const OptionsDialog = defineAsyncComponent(()=>import('../components/OptionsDialog.vue'))
 
 	// 响应式状态
-	let socketTask: UniApp.SocketTask | null = null; // WebSocket 实例
+	let requestTask: UniApp.RequestTask | null = null; // HTTP 流式请求实例
 	const isCompleted = ref<boolean>(true);
 	const chatHistoryData = reactive<Array<ChatStructure>>([]);
 	const pageNum = ref<number>(1);
@@ -219,27 +219,14 @@
 				chatId, // 替换为实际聊天ID
 				prompt: inputValue.value.trim(),
 				showThink:showThink.value,
-				language: LanguageMap[language.value],
+				tenant_id: "music",
 			};
 			console.log(payload)
-			await connectWebSocket();
-			socketTask?.send({
-				data: JSON.stringify(payload),
-				success: () => {
-					console.log('消息发送成功');
-					inputValue.value = "";
-					isCompleted.value = false;
-					thinking.value = true;
-				},
-				fail: (err) => {
-					uni.showToast({
-						duration: 2000,
-						position: 'center',
-						title: '发送消息失败：' + err.toString()
-					});
-				}
-			});
-		}	
+			inputValue.value = "";
+			isCompleted.value = false;
+			thinking.value = true;
+			sendChatMessage(payload);
+		}
 	}
 
 	/**
@@ -358,54 +345,142 @@
 		})
 	}	
 
-	const connectWebSocket = () => {
-		return new Promise((resolve,reject)=>{
-			socketTask = uni.connectSocket({
-				// token 参数带上 Bearer 前缀（与 http 请求头 Authorization 的格式保持一致）
-				url: `${HOST.replace(/http[s]?/,'ws')}${api.chatWs}?token=${encodeURIComponent('Bearer ' + store.token)}`,
-				success: (res) => {
-					console.log('WebSocket 连接成功:', res);
-				},
-				fail: (err) => {
-				console.error('WebSocket 连接失败:', err);
+	// ==================== HTTP 流式对话（替代原 WebSocket 方案） ====================
+
+	/**
+	 * @description: UTF-8 流式解码器
+	 *              onChunkReceived 拿到的 ArrayBuffer 可能把多字节字符（中文）从中间截断，
+	 *              这里把末尾不完整的字节缓存起来，等下一块补齐后再解码
+	 * @date: 2026-12-10
+	 * @author wuwenqiang
+	 */
+	const createUtf8StreamDecoder = () => {
+		let pending = new Uint8Array(0);
+
+		const utf8CharLen = (b: number): number => {
+			if ((b & 0x80) === 0) return 1;
+			if ((b & 0xe0) === 0xc0) return 2;
+			if ((b & 0xf0) === 0xe0) return 3;
+			if ((b & 0xf8) === 0xf0) return 4;
+			return 1;
+		};
+
+		const bytesToStr = (bytes: Uint8Array): string => {
+			let result = '';
+			const CHUNK = 0x8000;
+			for (let i = 0; i < bytes.length; i += CHUNK) {
+				result += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CHUNK)) as any);
+			}
+			return result;
+		};
+
+		const decode = (chunk: ArrayBuffer): string => {
+			const incoming = new Uint8Array(chunk);
+			const merged = new Uint8Array(pending.length + incoming.length);
+			merged.set(pending, 0);
+			merged.set(incoming, pending.length);
+
+			// 末尾最多回退 3 个字节，判断是否截断了多字节 UTF-8 字符
+			let end = merged.length;
+			let i = 1;
+			while (i <= 3 && i <= end) {
+				const b = merged[end - i];
+				if ((b & 0xc0) === 0x80) {
+					i++; // continuation 字节，继续往前看
+					continue;
 				}
-			});
+				if (utf8CharLen(b) > i) end = end - i; // 起始字节需要的字节数不足，字符被截断
+				break;
+			}
 
-			socketTask.onOpen(() => {
-				resolve(null)
-				console.log('WebSocket 连接已建立');
-			});
+			const complete = merged.subarray(0, end);
+			pending = merged.slice(end);
+			return bytesToStr(complete);
+		};
 
-			socketTask.onMessage(({data}) => {
+		return { decode };
+	};
+
+	/**
+	 * @description: 发送 HTTP 流式对话请求（POST /service/agent/chat）
+	 * @date: 2026-12-10
+	 * @author wuwenqiang
+	 */
+	const sendChatMessage = (payload: PayloadInterface) => {
+		const decoder = createUtf8StreamDecoder();
+		let chunkReceived = false;
+
+		// 把一段文本追加到当前 AI 气泡（按 <think> 标签拆分思考/正文）
+		const appendContent = (text: string) => {
+			if (!text) return;
+			const target = chatList[chatList.length - 1];
+			target.start = true;
+			// 匹配所有形式的 `<think>` 标签（包括属性和自闭合）
+			const regex = /<think>([\s\S]*?)<\/think>/gi;
+			if (!showThink.value || regex.test(target.thinkContent || "")) {
+				target.responseContent += text;
+			} else {
+				target.thinkContent += text;
+			}
+			scrollTop.value += 10;
+		};
+
+		// 处理一段 chunk 文本：过滤结尾的 [completed] 结束标记后追加
+		const handleChunkText = (text: string) => {
+			if (!text) return;
+			if (text.includes('[completed]')) {
+				text = text.replace('[completed]', '');
+				isCompleted.value = true;
 				thinking.value = false;
-				if(data == "[completed]"){
-					return isCompleted.value = true;
-					closeSocket()
+			}
+			appendContent(text);
+		};
+
+		requestTask = uni.request({
+			url: `${HOST}${api.chat}`,
+			method: 'POST',
+			header: {
+				'Content-Type': 'application/json',
+				'Authorization': `Bearer ${store.token}`,
+			},
+			data: payload,
+			enableChunked: true,
+			success: (res) => {
+				// H5 等不支持 onChunkReceived 的平台：一次性拿到完整文本
+				if (!chunkReceived) {
+					let fullText = '';
+					if (typeof res.data === 'string') {
+						fullText = res.data;
+					} else if (res.data instanceof ArrayBuffer) {
+						fullText = decoder.decode(res.data);
+					}
+					fullText = fullText.replace(/\[completed\]\s*$/, '');
+					appendContent(fullText);
 				}
-				chatList[chatList.length - 1].start = true;
-				// 匹配所有形式的 `<think>` 标签（包括属性和自闭合）
-				const regex = /<think>([\s\S]*?)<\/think>/gi
-				if(!showThink.value || regex.test(chatList[chatList.length - 1].thinkContent || "")){
-					chatList[chatList.length - 1].responseContent += data;
-				}else{
-					chatList[chatList.length - 1].thinkContent += data;
-				}
-				scrollTop.value+=10
-			});
-
-			socketTask.onError((err) => {
-				console.error('WebSocket 错误:', err);
 				thinking.value = false;
-			});
-
-			socketTask.onClose(() => {
+				isCompleted.value = true;
+			},
+			fail: (err) => {
+				console.error('流式请求失败:', err);
 				thinking.value = false;
-				console.log('WebSocket 连接已关闭');
-			});
-			
-		})
-      
-    };
+				isCompleted.value = true;
+				uni.showToast({
+					duration: 2000,
+					position: 'center',
+					icon: 'none',
+					title: '发送消息失败：' + (err.errMsg || err.toString())
+				});
+			}
+		});
+
+		// 监听分块数据（App / 微信小程序支持；H5 走 success 一次性返回）
+		// 注意：@dcloudio/types 的 RequestTask 类型未声明 onChunkReceived，这里用 as any 兼容
+		(requestTask as any).onChunkReceived((res: any) => {
+			chunkReceived = true;
+			thinking.value = false;
+			handleChunkText(decoder.decode(res.data as ArrayBuffer));
+		});
+	};
 
 	/**	
 	 * @description: 创建新会话
@@ -426,22 +501,10 @@
 		scrollTop.value = event.detail.scrollTop
 	}
 
-	// 在组件卸载前断开 WebSocket 连接
+	// 在组件卸载前中止进行中的流式请求
     onBeforeUnmount(() => {
-      	socketTask?.close({
-          success: () => {
-            console.log('WebSocket 连接已关闭');
-          }
-        });
+     	requestTask?.abort();
     });
-	
-	const closeSocket = ()=>{
-		socketTask?.close({
-          success: () => {
-            console.log('WebSocket 连接已关闭');
-          }
-        });
-	}
 	/**	
 	 * @description: 选择文档
 	 * @date: 2025-06-21 18:47
