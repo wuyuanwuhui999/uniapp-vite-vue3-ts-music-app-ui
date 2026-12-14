@@ -169,6 +169,16 @@ export const getMusicRecordService = (pageNum:number,pageSize:number):Promise<My
 }
 
 /**
+ * @description: 获取歌曲详情（播放地址 + 总时长）
+ * @param {number} musicId 音乐id
+ * @date: 2026-12-10
+ * @author wuwenqiang
+ */
+export const getMusicDetailService = (musicId:number):Promise<MyAwesomeData<types.MusicType>> => {
+    return httpRequest.get<types.MusicType>(`${api.getMusicDetail}?musicId=${musicId}`);
+}
+
+/**
  * @description: 插入播放记录
  * @date: 2024-03-17 22:12
  * @author wuwenqiang

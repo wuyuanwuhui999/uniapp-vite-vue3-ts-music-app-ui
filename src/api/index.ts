@@ -19,6 +19,7 @@ export default {
   insertFavoriteAuthor: '/service/music/insertFavoriteAuthor/',// 添加我关注的歌手
   deleteFavoriteAuthor: '/service/music/deleteFavoriteAuthor/',// 删除我关注的歌手
   getMusicRecord: '/service/music/getMusicRecord',// 获取播放记录
+  getMusicDetail: '/service/music/getMusicDetail',// 歌曲详情（播放地址+总时长）
   insertMusicRecord: '/service/music/insertMusicRecord',// 记录播放日志
   insertMusicLike: '/service/music/insertMusicLike/',// 插入收藏
   deleteMusicLike: '/service/music/deleteMusicLike/',// 删除收藏

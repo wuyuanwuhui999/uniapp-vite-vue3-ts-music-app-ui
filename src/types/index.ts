@@ -57,6 +57,10 @@ export type MusicType = {
 	lyrics : string, // 歌词
 	isLike : number, // 是否喜欢
 	isFavorite?: number, // 是否收藏（大模型返回的歌曲列表里有该字段）
+	duration?: number, // 歌曲总时长（秒，getMusicDetail 返回）
+	needVip?: number, // 是否需要会员 1=会员专享 0=免费
+	isPreview?: boolean, // 是否试听（非会员遇到会员歌曲时为 true）
+	localPreviewUrl?: string, // 本地试听地址
 	times : number, //  听过的次数，在获取播放记录的时候才有
 }
 

@@ -3,7 +3,7 @@ import type {UserDataType} from '../types/index';
 import type {MusicType,MusicRecordType} from '../types/index';
 import { HOST, MUSIC_STORAGE_KEY, MUSIC_LIST_STORAGE_KEY, LOOP_STORAGE_KEY,MUSIC_CLASSIFY_NAME_STORAGE_KEY} from '../common/constant';
 import {LoopModeEnum} from '../common/enum';
-import {insertMusicRecordService} from '../service';
+import {insertMusicRecordService,getMusicDetailService} from '../service';
 export const useStore = defineStore("myStore", {
     state:() => {
         return {
@@ -46,21 +46,76 @@ export const useStore = defineStore("myStore", {
 		 * @author wuwenqiang
 		 */
 		setMusic(musicItem:MusicType,isPlaying:boolean = true){
+			// 先同步设置歌曲基础信息（封面/歌名立即显示）
 			this.musicItem = musicItem;
-			this.audio.src = encodeURI(HOST + musicItem.localPlayUrl);
-			if(isPlaying){
-				this.audio.play();
-				this.isPlaying = true;
-			}
+			this.isPlaying = isPlaying;
 			this.removePlayMusic();
 			uni.setStorage({key:MUSIC_STORAGE_KEY,data:JSON.stringify(musicItem)});
-			const musicRecord:MusicRecordType = {
-				musicId:musicItem.id,
-				platform:this.platform,
-				version:this.version,
-				device:this.device
+			// 列表接口已不再下发 localPlayUrl/playUrl，播放地址统一走 getMusicDetail 异步获取
+			this.loadPlayUrlAndPlay(musicItem, isPlaying).then((success) => {
+				// duration 为空或无地址：跳过这首歌曲（仅真正需要播放时才自动切下一首）
+				if (!success && isPlaying) this.playNext();
+			});
+		},
+
+		/**
+		 * @description: 异步获取歌曲真实播放地址和总时长，设置 audio.src 并播放
+		 *              列表接口已不再下发 localPlayUrl/playUrl，播放地址统一走 getMusicDetail
+		 * @param {MusicType} musicItem 歌曲对象（详情字段会合并回该对象）
+		 * @param {boolean} isPlaying 是否立即播放
+		 * @return {Promise<boolean>} 是否成功（duration 为空或无地址返回 false，由调用方决定跳过）
+		 * @date: 2026-12-10
+		 * @author wuwenqiang
+		 */
+		async loadPlayUrlAndPlay(musicItem:MusicType, isPlaying:boolean):Promise<boolean>{
+			try {
+				const res = await getMusicDetailService(musicItem.id);
+				const detail = res.data;
+				// duration 为空或无播放地址：跳过这首歌曲
+				if (!detail || !detail.duration || !detail.localPlayUrl) {
+					return false;
+				}
+				// 合并详情字段到歌曲对象（localPlayUrl/duration/isPreview/needVip/localPreviewUrl）
+				musicItem.localPlayUrl = detail.localPlayUrl;
+				musicItem.playUrl = detail.playUrl;
+				musicItem.duration = detail.duration;
+				musicItem.isPreview = detail.isPreview;
+				musicItem.needVip = detail.needVip;
+				musicItem.localPreviewUrl = detail.localPreviewUrl;
+				this.audio.src = encodeURI(HOST + detail.localPlayUrl);
+				if (isPlaying) {
+					this.audio.play();
+					this.isPlaying = true;
+					this.insertMusicRecord();
+				}
+				return true;
+			} catch (e) {
+				console.error('获取歌曲详情失败:', e);
+				return false;
 			}
-			isPlaying && insertMusicRecordService(musicRecord);
+		},
+
+		/**
+		 * @description: 播放下一首（顺序 / 随机），用于 duration 为空时跳过当前歌曲
+		 * @date: 2026-12-10
+		 * @author wuwenqiang
+		 */
+		playNext(){
+			if (this.loop === LoopModeEnum.RANDOM) {
+				// 随机下一首
+				if (this.unPlayMusicList.length === 0) return;
+				const randomIndex = Math.floor(Math.random() * this.unPlayMusicList.length);
+				this.setMusic(this.unPlayMusicList[randomIndex]);
+				return;
+			}
+			// 顺序下一首：基于当前歌曲在列表中的位置
+			const currentIndex = this.musicList.findIndex(item => item.id === this.musicItem.id);
+			let playIndex = currentIndex >= 0 ? currentIndex + 1 : 0;
+			if (playIndex >= this.musicList.length) {
+				this.resetplayMusicList();
+				playIndex = 0;
+			}
+			this.setMusicPlayIndex(playIndex);
 		},
 
 		/**
@@ -90,19 +145,15 @@ export const useStore = defineStore("myStore", {
 			this.classifyName = classifyName;
 			this.playMusicList = [];
 			this.unPlayMusicList =  [...musicList];
+			this.playIndex = index;
 			this.isPlaying = true;
 			uni.setStorage({key:MUSIC_STORAGE_KEY,data:JSON.stringify(musicItem)});
 			uni.setStorage({key:MUSIC_LIST_STORAGE_KEY,data:JSON.stringify(musicList)});
 			uni.setStorage({key:MUSIC_CLASSIFY_NAME_STORAGE_KEY,data:JSON.stringify(classifyName)});
-			this.audio.src = encodeURI(HOST + musicItem.localPlayUrl);
-			this.audio.play();		
-			const musicRecord:MusicRecordType = {
-				musicId:musicItem.id,
-				platform:this.platform,
-				version:this.version,
-				device:this.device
-			}	
-			insertMusicRecordService(musicRecord);
+			// 列表接口已不再下发 localPlayUrl/playUrl，播放地址统一走 getMusicDetail 异步获取
+			this.loadPlayUrlAndPlay(musicList[index], true).then((success) => {
+				if (!success) this.playNext(); // duration 为空或无地址：跳过
+			});
 		},
 
 

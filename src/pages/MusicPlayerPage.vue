@@ -31,7 +31,7 @@
 				<text class="play-time">{{currentTime}}</text>
 				<slider @change="useChange" class="slider-bar" :value="percent" block-size="20" activeColor="#fff"
 					backgroundColor="rgba(255,255,255,0.2)" />
-				<text class="play-time">{{formatSecond(store.audio.duration)}}</text>
+				<text class="play-time">{{formatSecond(store.musicItem.duration || store.audio.duration)}}</text>
 			</view>
 			<view class="toggle-wrapper">
 				<view class="play-menu-item">
@@ -145,7 +145,8 @@
 	const useRotate = () => {
 		console.log(111)
 		currentTime.value = formatSecond(store.audio.currentTime);
-		percent.value = (store.audio.currentTime / store.audio.duration) * 100
+		// 总时长用 getMusicDetail 返回的 duration（试听歌曲音频只播一半，完整时长仍是 duration）
+		percent.value = (store.audio.currentTime / (store.musicItem.duration || store.audio.duration)) * 100
 		angle.value += 5
 		angle.value = angle.value === 360 ? 0 : angle.value;
 		currentLyric.value.seek(Math.floor(store.audio.currentTime * 1000))
@@ -311,8 +312,18 @@
 	 * @author wuwenqiang
 	 */
 	store.audio.onEnded(() => {
+		// 试听歌曲（非会员遇到会员歌曲）播放完直接播放下一首，不循环
+		if (store.musicItem.isPreview) {
+			if (store.loop === LoopModeEnum.RANDOM) {
+				useRandomTabMusic(TabEnum.NEXT);
+			} else {
+				useTabMusic(TabEnum.NEXT);
+			}
+			return;
+		}
 		switch (store.loop) {
 			case LoopModeEnum.REPEAT:
+				// 单曲循环：重新播放，不重复调用 getMusicDetail
 				store.audio.play()
 				store.insertMusicRecord()
 				break;
