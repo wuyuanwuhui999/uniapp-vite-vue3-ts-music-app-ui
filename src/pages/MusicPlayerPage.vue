@@ -526,6 +526,7 @@
 				width: 80%;
 				color: @white-background-color;
 				text-align: center;
+				text-decoration: underline;
 			}
 
 			.play-operate-wrapper {
