@@ -424,7 +424,7 @@
 			position: absolute;
 			left: @md-padding;
 			top: calc(@md-padding * 2);
-			opacity: 0.5;
+			opacity: 1;
 			z-index: 2;
 		}
 		.song-bg {
