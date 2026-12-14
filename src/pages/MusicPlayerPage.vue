@@ -1,6 +1,6 @@
 <template>
 	<view class="play-wrapper" @click="showLoopMenu = false">
-		<image class="icon-small icon-back" @click="useBack" :src="icon_back"/>
+		<image class="icon-small icon-back" @click="useBack" :src="icon_back_white"/>
 		<view class="song-bg" :style="`background-image: url(${store.musicItem.cover ? getMusicCover(store.musicItem.cover) : defaultCover})`"></view>
 		<view class="play-controller-wrapper">
 			<text class="song-name">{{store.musicItem.songName}}</text>
@@ -108,7 +108,7 @@
 	import icon_music_prev from "../../static/icon_music_prev.png";
 	import icon_music_next from "../../static/icon_music_next.png";
 	import icon_music_play_menu from "../../static/icon_music_play_menu.png";
-	import icon_back from '../../static/icon_back.png';
+	import icon_back_white from '../../static/icon_back_white.png';
 	
 
 	const angle = ref<number>(0);// 旋转的角度
@@ -525,6 +525,7 @@
 			.singer {
 				width: 80%;
 				color: @white-background-color;
+				text-align: center;
 			}
 
 			.play-operate-wrapper {
