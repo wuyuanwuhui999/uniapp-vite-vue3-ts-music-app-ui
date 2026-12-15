@@ -71,18 +71,24 @@ export const useStore = defineStore("myStore", {
 			try {
 				const res = await getMusicDetailService(musicItem.id);
 				const detail = res.data;
-				// duration 为空或无播放地址：跳过这首歌曲
-				if (!detail || !detail.duration || !detail.localPlayUrl) {
+				// duration 为空：跳过这首歌曲
+				if (!detail || !detail.duration) {
+					return false;
+				}
+				// localPlayUrl 为空表示会员歌曲且当前用户非会员，使用试听地址 localPreviewUrl
+				// TODO(遗留问题)：会员/试听逻辑后续再完善
+				const playUrl = detail.localPlayUrl || detail.localPreviewUrl;
+				if (!playUrl) {
 					return false;
 				}
 				// 合并详情字段到歌曲对象（localPlayUrl/duration/isPreview/needVip/localPreviewUrl）
 				musicItem.localPlayUrl = detail.localPlayUrl;
 				musicItem.playUrl = detail.playUrl;
 				musicItem.duration = detail.duration;
-				musicItem.isPreview = detail.isPreview;
+				musicItem.isPreview = detail.isPreview ?? !detail.localPlayUrl;
 				musicItem.needVip = detail.needVip;
 				musicItem.localPreviewUrl = detail.localPreviewUrl;
-				this.audio.src = encodeURI(HOST + detail.localPlayUrl);
+				this.audio.src = encodeURI(HOST + playUrl);
 				if (isPlaying) {
 					this.audio.play();
 					this.isPlaying = true;
