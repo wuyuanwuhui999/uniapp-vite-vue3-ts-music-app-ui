@@ -1,6 +1,6 @@
 <template>
 	<view class="module-block">
-		<MusicTitleComponent :classifyItem="classifyItem" @useMore="useMore" :isFold="isFold" @on-fold="useFold"/>
+		<MusicTitleComponent :title="classifyItem.category" @useMore="useMore" :isFold="isFold" @on-fold="useFold"/>
 		<view class="author-list" v-show="!isFold">
 			<view class="author-item" :key="item.id" v-for="item in authorList" @click="useAuthorMusicList(item)">
 				<MusicAvaterComponent type="author" size="big" :name="item.authorName" :avater="item.avatar"/>

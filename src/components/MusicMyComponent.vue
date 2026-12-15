@@ -11,7 +11,7 @@
 		</view>
 
 		<view class="module-block">
-			<MusicTitleComponent @on-fold="useFoldMusicMenu" :is-fold="isFoldMusicMenu" :classifyItem="{classifyName:'我的收藏夹',category:''}">
+			<MusicTitleComponent @on-fold="useFoldMusicMenu" :is-fold="isFoldMusicMenu" :title="'我的收藏夹'">
 				<view class="operate-wrappper">
 					<text class="icon-add" @click="useAddDirectory">+</text>
 					<image :src="icon_refresh" @click="useFavoriteDirectory(true)" class="icon-small"/>
@@ -46,7 +46,7 @@
 		</view>
 
 		<view class="module-block">
-			<MusicTitleComponent @on-fold="useFoldFavoriteMusic" :is-fold="isFoldFavoriteMusic" :classifyItem="{classifyName:'我喜欢的歌曲',category:''}">
+			<MusicTitleComponent @on-fold="useFoldFavoriteMusic" :is-fold="isFoldFavoriteMusic" :title="'我喜欢的歌曲'">
 				<view class="operate-wrappper">
 					<image :src="icon_refresh" @click="useFavoriteMusicList(true)" class="icon-small"/>
 					<text class="more" v-if="totalFavoriteMusic > 5" @click="useFavoriteMusicMore">更多</text>
@@ -77,7 +77,7 @@
 		</view>
 
 		<view class="module-block">
-			<MusicTitleComponent @on-fold="useFoldSingList" :is-fold="isFoldSingerList" :classifyItem="{classifyName:'我关注的歌手',category:''}">
+			<MusicTitleComponent @on-fold="useFoldSingList" :is-fold="isFoldSingerList" :title="'我关注的歌手'">
 				<view class="operate-wrappper">
 					<image :src="icon_refresh" @click="useMyLikeMusicAuthor(true)" class="icon-small"/>
 					<text class="more" v-if="totalFavoriteAuthor > 5">更多</text>
@@ -109,7 +109,7 @@
 		</view>
 
 		<view class="module-block module-block-last">
-			<MusicTitleComponent @on-fold="useFoldPlayRecord" :is-fold="isFoldPlayRecord" :classifyItem="{classifyName:'我听过的歌曲',category:''}">
+			<MusicTitleComponent @on-fold="useFoldPlayRecord" :is-fold="isFoldPlayRecord" :title="'我听过的歌曲'">
 				<view class="operate-wrappper">
 					<image :src="icon_refresh" @click="useMusicRecord(true)" class="icon-small"/>
 					<text class="more" v-if="totalRecord > 5" @click="useRecordMusicMore">更多</text>

@@ -1,6 +1,6 @@
 <template>
 	<view class="module-block">
-		<MusicTitleComponent @useMore="useMore" :classifyItem="classifyItem" :isFold="isFold" @on-fold="useFold"/>
+		<MusicTitleComponent @useMore="useMore" :title="classifyItem.category" :isFold="isFold" @on-fold="useFold"/>
 		<MusicClassifyListComponent class="component-gap" v-show="!isFold" @onPlayMusic="usePlayMusic" :musicList = 'classifyMusicList' :classifyName = 'classifyItem.category'/>
 	</view>
 </template>

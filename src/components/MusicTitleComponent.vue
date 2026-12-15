@@ -1,7 +1,7 @@
 <template>
 	<view class="classify-title-wrapper">
 		<image class="icon-classify-arrow" :class="props.isFold ? 'icon-classify-arrow-fold' : ''" @click="useFold" :src="icon_down" />
-		<text class="classify-name">{{props.classifyItem.category}}</text>
+		<text class="classify-name">{{props.title}}</text>
 		<slot>
 			<text class="classify-more" v-if="props.showMore" @click="useMore">更多</text>
 		</slot>
@@ -12,10 +12,10 @@
 	import { defineProps, defineEmits } from 'vue';
 	import icon_down from "../../static/icon_down.png";
 	const props = defineProps({
-		classifyItem: {
-			type: Object,
+		title: {
+			type: String,
 			reqiure: true,
-			default: {}
+			default: ''
 		},
 		showMore:{
 			reqiure: false,
