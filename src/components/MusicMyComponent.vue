@@ -4,9 +4,18 @@
 		<view class="module-block module-block-row user-wrapper">
 			<AvaterComponent size="middle"/>
 			<view class="use-info">
-				<text class="username">{{store.userData.username}}</text>
+				<view class="username-row">
+					<text class="username">{{store.userData.username}}</text>
+					<template v-if="vipInfo.expireTime">
+						<text class="vip-tag" :class="{ 'vip-tag-active': !isVipExpired }">VIP</text>
+						<text v-if="isVipExpired" class="vip-tag">已过期{{expiredDays}}天</text>
+						<text v-else class="vip-tag">剩余{{remainingDays}}天</text>
+					</template>
+					<text v-else class="vip-tag vip-tag-active">购买</text>
+				</view>
 				<text class="sign">{{store.userData.sign}}</text>
 			</view>
+			<text v-if="vipInfo.expireTime" class="buy-tag">购买</text>
 			<image class="icon-middle" @click="useUserEdit" :src="icon_edit"/>
 		</view>
 
@@ -150,8 +159,8 @@
 	import AvaterComponent from "../components/AvaterComponent.vue";
 	import { useStore } from "../stores/useStore";
 	import MusicTitleComponent from "./MusicTitleComponent.vue";
-	import { getFavoriteAuthorService, getMusicRecordService, getFavoriteDirectoryService, deleteFavoriteDirectoryService, deleteFavoriteAuthorService, getMusicLikeService, deleteMusicLikeService} from "../service";
-	import { reactive, ref} from 'vue';
+	import { getFavoriteAuthorService, getMusicRecordService, getFavoriteDirectoryService, deleteFavoriteDirectoryService, deleteFavoriteAuthorService, getMusicLikeService, deleteMusicLikeService, getUserVipInfoService} from "../service";
+	import { reactive, ref, computed} from 'vue';
 	import {formatTime,getMusicCover} from '../utils/util';
 	import MusicAvaterComponent from './MusicAvaterComponent.vue';
 	import MusicNoData from './MusicNoData.vue';
@@ -184,6 +193,62 @@
 	const deletefavoriteDirectoryIndex = ref<number>(-1);
 	const deleteFavoriteAuthorIndex = ref<number>(-1);
 	const deleteFavoriteMusicIndex = ref<number>(-1);// 删除我喜欢的音乐
+
+	// 会员信息
+	const vipInfo = reactive({
+		isVip: false,
+		isExpired: false,
+		isForever: 0,
+		vipLevel: 0,
+		startTime: null as string | null,
+		expireTime: null as string | null,
+		packageId: null as number | null,
+		packageName: null as string | null,
+		lastOrderNo: null as string | null
+	});
+
+	const DAY_MS = 24 * 60 * 60 * 1000;
+
+	/**
+	 * @description: 解析到期时间字符串为时间戳（兼容 iOS 对 "YYYY-MM-DD HH:mm:ss" 的解析）
+	 * @date: 2026-12-15
+	 * @author wuwenqiang
+	 */
+	const parseTime = (time: string | null): number => {
+		if (!time) return 0;
+		const ts = new Date(time.replace(/-/g, '/')).getTime();
+		return isNaN(ts) ? 0 : ts;
+	};
+
+	// 是否已过期（expireTime 早于当前时间）
+	const isVipExpired = computed(() => {
+		if (!vipInfo.expireTime) return false;
+		const expireTimeMs = parseTime(vipInfo.expireTime);
+		return expireTimeMs > 0 && expireTimeMs < Date.now();
+	});
+
+	// 已过期天数
+	const expiredDays = computed(() => {
+		if (!isVipExpired.value) return 0;
+		return Math.ceil((Date.now() - parseTime(vipInfo.expireTime)) / DAY_MS);
+	});
+
+	// 剩余天数
+	const remainingDays = computed(() => {
+		if (!vipInfo.expireTime || isVipExpired.value) return 0;
+		return Math.ceil((parseTime(vipInfo.expireTime) - Date.now()) / DAY_MS);
+	});
+
+	/**
+	 * @description: 获取当前用户会员信息
+	 * @date: 2026-12-15
+	 * @author wuwenqiang
+	 */
+	const useUserVipInfo = () => {
+		getUserVipInfoService().then((res) => {
+			Object.assign(vipInfo, res.data);
+		});
+	}
 
 	/**
 	 * @description: 获取用户歌单
@@ -237,6 +302,7 @@
 		useMyLikeMusicAuthor();
 		useMusicRecord();
 		useFavoriteMusicList();
+		useUserVipInfo();
 	}
 
 	/**
@@ -449,12 +515,41 @@
 				display: flex;
 				flex-direction: column;
 				flex: 1;
+				.username-row{
+					display: flex;
+					align-items: center;
+					flex-wrap: wrap;
+				}
 				.username{
 					font-weight: bold;
 				}
 				.sign{
 					color: @gray-color;
 				}
+			}
+			.vip-tag{
+				margin-left: @small-margin;
+				padding: 2rpx 8rpx;
+				font-size: 20rpx;
+				line-height: 1.4;
+				border-radius: @btn-border-radius;
+				border: 1rpx solid @gray-color;
+				color: @gray-color;
+				flex-shrink: 0;
+				&.vip-tag-active{
+					border-color: @primary-color;
+					color: @primary-color;
+				}
+			}
+			.buy-tag{
+				margin-right: @md-padding;
+				padding: 2rpx 8rpx;
+				font-size: 20rpx;
+				line-height: 1.4;
+				border-radius: @btn-border-radius;
+				border: 1rpx solid @primary-color;
+				color: @primary-color;
+				flex-shrink: 0;
 			}
 		}
 		

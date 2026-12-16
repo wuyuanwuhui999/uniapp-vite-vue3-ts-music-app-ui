@@ -179,6 +179,15 @@ export const getMusicDetailService = (musicId:number):Promise<MyAwesomeData<type
 }
 
 /**
+ * @description: 查询当前用户会员信息
+ * @date: 2026-12-15
+ * @author wuwenqiang
+ */
+export const getUserVipInfoService = ():Promise<MyAwesomeData<types.VipInfoType>> => {
+    return httpRequest.get<types.VipInfoType>(api.getUserVipInfo);
+}
+
+/**
  * @description: 插入播放记录
  * @date: 2024-03-17 22:12
  * @author wuwenqiang

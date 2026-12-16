@@ -200,6 +200,19 @@ export type MusicRecordType = {
 	version:string// 版本
 }
 
+// 会员信息（getUserVipInfo 返回）
+export type VipInfoType = {
+	isVip:boolean,// 是否有效会员
+	isExpired:boolean,// 是否已过期
+	isForever:number,// 是否永久会员 1=是 0=否
+	vipLevel:number,// 会员等级
+	startTime:string | null,// 会员起始时间
+	expireTime:string | null,// 会员到期时间
+	packageId:number | null,// 套餐ID
+	packageName:string | null,// 套餐名称
+	lastOrderNo:string | null// 最近订单号
+}
+
 // 主体数据结构，键是时间前缀，值是该时间前缀下的消息组
 export type ChatStructure = {
 	timeAgo:string,
