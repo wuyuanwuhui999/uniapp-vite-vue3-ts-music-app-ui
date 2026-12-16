@@ -11,11 +11,10 @@
 						<text v-if="isVipExpired" class="vip-tag">已过期{{expiredDays}}天</text>
 						<text v-else class="vip-tag vip-tag-active">剩余{{remainingDays}}天</text>
 					</template>
-					<text v-else class="vip-tag vip-tag-active">购买</text>
 				</view>
 				<text class="sign">{{store.userData.sign}}</text>
 			</view>
-			<text v-if="vipInfo.expireTime" class="buy-tag">购买</text>
+			<image class="icon-middle icon-shop" :src="icon_shop"/>
 			<image class="icon-middle" @click="useUserEdit" :src="icon_edit"/>
 		</view>
 
@@ -170,6 +169,7 @@
 	import uniSwipeActionItem from '@dcloudio/uni-ui/lib/uni-swipe-action-item/uni-swipe-action-item.vue';
 	import uniPopup from '@dcloudio/uni-ui/lib/uni-popup/uni-popup.vue';
 	import icon_edit from "../../static/icon_edit.png";
+	import icon_shop from "../../static/icon_shop.png";
 	import icon_refresh from '../../static/icon_refresh.png';
 	import icon_music_play from '../../static/icon_music_play.png';
 	import icon_music_menu from '../../static/icon_music_menu.png'
@@ -542,15 +542,8 @@
 					color: @primary-color;
 				}
 			}
-			.buy-tag{
-				margin-right: @md-padding;
-				padding: 2rpx 8rpx;
-				font-size: 20rpx;
-				line-height: 1.4;
-				border-radius: @btn-border-radius;
-				border: 1rpx solid @primary-color;
-				color: @primary-color;
-				flex-shrink: 0;
+			.icon-shop{
+				margin-right: @small-margin;
 			}
 		}
 		
