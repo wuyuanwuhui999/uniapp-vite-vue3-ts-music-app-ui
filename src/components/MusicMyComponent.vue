@@ -9,7 +9,7 @@
 					<template v-if="vipInfo.expireTime">
 						<text class="vip-tag" :class="{ 'vip-tag-active': !isVipExpired }">VIP</text>
 						<text v-if="isVipExpired" class="vip-tag">已过期{{expiredDays}}天</text>
-						<text v-else class="vip-tag">剩余{{remainingDays}}天</text>
+						<text v-else class="vip-tag vip-tag-active">剩余{{remainingDays}}天</text>
 					</template>
 					<text v-else class="vip-tag vip-tag-active">购买</text>
 				</view>
@@ -210,13 +210,14 @@
 	const DAY_MS = 24 * 60 * 60 * 1000;
 
 	/**
-	 * @description: 解析到期时间字符串为时间戳（兼容 iOS 对 "YYYY-MM-DD HH:mm:ss" 的解析）
+	 * @description: 解析到期时间字符串为时间戳（兼容 "YYYY-MM-DDTHH:mm:ss" 与 "YYYY-MM-DD HH:mm:ss" 两种格式）
 	 * @date: 2026-12-15
 	 * @author wuwenqiang
 	 */
 	const parseTime = (time: string | null): number => {
 		if (!time) return 0;
-		const ts = new Date(time.replace(/-/g, '/')).getTime();
+		// 统一转成 ISO 格式（空格分隔转成 T），避免 iOS 对 "YYYY-MM-DD HH:mm:ss" 解析失败
+		const ts = new Date(time.replace(' ', 'T')).getTime();
 		return isNaN(ts) ? 0 : ts;
 	};
 
