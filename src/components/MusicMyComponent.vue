@@ -167,12 +167,24 @@
 				</view>
 			</template>
 		</DialogComponent>
+		<DialogComponent @onClose="showPayDialog = false" v-if="showPayDialog">
+			<template #header>
+				<text class="comment-header">确认支付</text>
+			</template>
+			<template #content>
+				<view class="pay-wrapper">
+					<text class="pay-title">{{pendingOrder?.packageName}}</text>
+					<text class="pay-amount">¥{{pendingOrder?.price}}</text>
+					<view class="pay-button" @click="usePayOrder">付款</view>
+				</view>
+			</template>
+		</DialogComponent>
 		<PopupComponent ref="popupComponent" :text="dialogText" @on-sure="useDeleteAuthor" @on-cancle="useCloseDialog"></PopupComponent>
 	</scroll-view>
 </template>
 
 <script setup lang="ts">
-	import type { FavoriteDirectoryType,MusicAuthorType,MusicType,VipPackageType} from "../types";
+	import type { FavoriteDirectoryType,MusicAuthorType,MusicType,VipPackageType,VipOrderType} from "../types";
 	import AvaterComponent from "../components/AvaterComponent.vue";
 	import { useStore } from "../stores/useStore";
 	import MusicTitleComponent from "./MusicTitleComponent.vue";
@@ -229,7 +241,10 @@
 	const showVipDialog = ref<boolean>(false);// 显示购买套餐弹窗
 	const vipPackageList = reactive<Array<VipPackageType>>([]);// 套餐列表
 	const selectedPackageId = ref<number>(-1);// 选中的套餐ID
-	const buyLoading = ref<boolean>(false);// 购买中，防止重复点击
+	const buyLoading = ref<boolean>(false);// 下单中，防止重复点击
+	const payLoading = ref<boolean>(false);// 支付中，防止重复点击
+	const showPayDialog = ref<boolean>(false);// 显示付款弹窗
+	const pendingOrder = ref<VipOrderType | null>(null);// 待支付订单
 
 	const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -312,7 +327,7 @@
 	}
 
 	/**
-	 * @description: 购买套餐：先创建订单再支付（mock）
+	 * @description: 购买套餐：先创建订单，弹出付款提示
 	 * @date: 2026-12-15
 	 * @author wuwenqiang
 	 */
@@ -324,13 +339,30 @@
 		if (buyLoading.value) return;
 		buyLoading.value = true;
 		createVipOrderService(selectedPackageId.value).then((res) => {
-			return payVipOrderService(res.data.orderNo);
-		}).then((res) => {
-			uni.showToast({ title: res.msg || '支付成功', icon: 'none' });
-			showVipDialog.value = false;
-			useUserVipInfo();// 刷新会员信息
+			// 下单成功，弹出付款提示
+			pendingOrder.value = res.data;
+			showPayDialog.value = true;
 		}).finally(() => {
 			buyLoading.value = false;
+		});
+	}
+
+	/**
+	 * @description: 支付订单（mock）：点击付款按钮后调用 payVipOrder
+	 * @date: 2026-12-15
+	 * @author wuwenqiang
+	 */
+	const usePayOrder = () => {
+		if (!pendingOrder.value || payLoading.value) return;
+		payLoading.value = true;
+		payVipOrderService(pendingOrder.value.orderNo).then((res) => {
+			uni.showToast({ title: res.msg || '支付成功', icon: 'none' });
+			showPayDialog.value = false;
+			showVipDialog.value = false;
+			pendingOrder.value = null;
+			useUserVipInfo();// 刷新会员信息
+		}).finally(() => {
+			payLoading.value = false;
 		});
 	}
 
@@ -707,6 +739,32 @@
 			}
 			.buy-button{
 				margin-top: @md-padding;
+				height: @btn-height;
+				border-radius: @btn-border-radius;
+				background-color: @primary-color;
+				color: @white-color;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-size: @normal-font-size;
+			}
+		}
+		.pay-wrapper{
+			padding: @md-padding;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			.pay-title{
+				font-size: @normal-font-size;
+			}
+			.pay-amount{
+				color: @primary-color;
+				font-size: @big-font-size;
+				font-weight: bold;
+				margin: @md-padding 0;
+			}
+			.pay-button{
+				width: 100%;
 				height: @btn-height;
 				border-radius: @btn-border-radius;
 				background-color: @primary-color;
