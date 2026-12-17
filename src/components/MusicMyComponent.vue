@@ -14,7 +14,7 @@
 				</view>
 				<text class="sign">{{store.userData.sign}}</text>
 			</view>
-			<image class="icon-middle icon-shop" :src="icon_shop"/>
+			<image class="icon-middle icon-shop" @click="useBuyVip" :src="icon_shop"/>
 			<image class="icon-middle" @click="useUserEdit" :src="icon_edit"/>
 		</view>
 
@@ -149,16 +149,34 @@
 				</view>
 			</template>
 		</DialogComponent>
+		<DialogComponent @onClose="showVipDialog = false" v-if="showVipDialog">
+			<template #header>
+				<text class="comment-header">购买会员</text>
+			</template>
+			<template #content>
+				<view class="vip-package-wrapper">
+					<view class="vip-package-grid">
+						<view class="vip-package-item" :class="{ 'vip-package-item-selected': selectedPackageId === item.id }"
+							v-for="item in vipPackageList" :key="item.id" @click="useSelectPackage(item.id)">
+							<text class="package-name">{{item.name}}</text>
+							<text class="package-price">¥{{item.price}}</text>
+							<text class="package-desc">{{item.description}}</text>
+						</view>
+					</view>
+					<view class="buy-button" @click="useBuyPackage">购买</view>
+				</view>
+			</template>
+		</DialogComponent>
 		<PopupComponent ref="popupComponent" :text="dialogText" @on-sure="useDeleteAuthor" @on-cancle="useCloseDialog"></PopupComponent>
 	</scroll-view>
 </template>
 
 <script setup lang="ts">
-	import type { FavoriteDirectoryType,MusicAuthorType,MusicType} from "../types";
+	import type { FavoriteDirectoryType,MusicAuthorType,MusicType,VipPackageType} from "../types";
 	import AvaterComponent from "../components/AvaterComponent.vue";
 	import { useStore } from "../stores/useStore";
 	import MusicTitleComponent from "./MusicTitleComponent.vue";
-	import { getFavoriteAuthorService, getMusicRecordService, getFavoriteDirectoryService, deleteFavoriteDirectoryService, deleteFavoriteAuthorService, getMusicLikeService, deleteMusicLikeService, getUserVipInfoService} from "../service";
+	import { getFavoriteAuthorService, getMusicRecordService, getFavoriteDirectoryService, deleteFavoriteDirectoryService, deleteFavoriteAuthorService, getMusicLikeService, deleteMusicLikeService, getUserVipInfoService, getVipPackageListService, createVipOrderService, payVipOrderService} from "../service";
 	import { reactive, ref, computed} from 'vue';
 	import {formatTime,getMusicCover} from '../utils/util';
 	import MusicAvaterComponent from './MusicAvaterComponent.vue';
@@ -207,6 +225,12 @@
 		lastOrderNo: null as string | null
 	});
 
+	// 购买套餐相关
+	const showVipDialog = ref<boolean>(false);// 显示购买套餐弹窗
+	const vipPackageList = reactive<Array<VipPackageType>>([]);// 套餐列表
+	const selectedPackageId = ref<number>(-1);// 选中的套餐ID
+	const buyLoading = ref<boolean>(false);// 购买中，防止重复点击
+
 	const DAY_MS = 24 * 60 * 60 * 1000;
 
 	/**
@@ -248,6 +272,65 @@
 	const useUserVipInfo = () => {
 		getUserVipInfoService().then((res) => {
 			Object.assign(vipInfo, res.data);
+		});
+	}
+
+	/**
+	 * @description: 打开购买套餐弹窗
+	 * @date: 2026-12-15
+	 * @author wuwenqiang
+	 */
+	const useBuyVip = () => {
+		showVipDialog.value = true;
+		useGetVipPackageList();
+	}
+
+	/**
+	 * @description: 获取会员套餐列表
+	 * @date: 2026-12-15
+	 * @author wuwenqiang
+	 */
+	const useGetVipPackageList = () => {
+		getVipPackageListService().then((res) => {
+			vipPackageList.length = 0;
+			vipPackageList.push(...res.data);
+			// 默认选中推荐套餐，没有推荐则选第一个
+			if (vipPackageList.length > 0) {
+				const recommend = vipPackageList.find(item => item.isRecommend === 1);
+				selectedPackageId.value = (recommend || vipPackageList[0]).id;
+			}
+		});
+	}
+
+	/**
+	 * @description: 选中套餐
+	 * @date: 2026-12-15
+	 * @author wuwenqiang
+	 */
+	const useSelectPackage = (packageId:number) => {
+		selectedPackageId.value = packageId;
+	}
+
+	/**
+	 * @description: 购买套餐：先创建订单再支付（mock）
+	 * @date: 2026-12-15
+	 * @author wuwenqiang
+	 */
+	const useBuyPackage = () => {
+		if (selectedPackageId.value === -1) {
+			uni.showToast({ title: '请选择套餐', icon: 'none' });
+			return;
+		}
+		if (buyLoading.value) return;
+		buyLoading.value = true;
+		createVipOrderService(selectedPackageId.value).then((res) => {
+			return payVipOrderService(res.data.orderNo);
+		}).then((res) => {
+			uni.showToast({ title: res.msg || '支付成功', icon: 'none' });
+			showVipDialog.value = false;
+			useUserVipInfo();// 刷新会员信息
+		}).finally(() => {
+			buyLoading.value = false;
 		});
 	}
 
@@ -586,6 +669,53 @@
 		}
 		.favorite-wrapper{
 			padding: @md-padding;
+		}
+		.vip-package-wrapper{
+			padding: @md-padding;
+			.vip-package-grid{
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				.vip-package-item{
+					width: 32%;
+					margin-bottom: @small-margin;
+					border: 1rpx solid @primary-color;
+					border-radius: @md-border-radius;
+					padding: @md-padding @small-margin;
+					box-sizing: border-box;
+					display: flex;
+					flex-direction: column;
+					align-items: center;
+					&.vip-package-item-selected{
+						background-color: rgba(255, 174, 0, 0.1);
+					}
+					.package-name{
+						font-size: @normal-font-size;
+					}
+					.package-price{
+						color: @primary-color;
+						font-size: @big-font-size;
+						font-weight: bold;
+						margin: @small-margin 0;
+					}
+					.package-desc{
+						color: @gray-color;
+						font-size: 20rpx;
+						text-align: center;
+					}
+				}
+			}
+			.buy-button{
+				margin-top: @md-padding;
+				height: @btn-height;
+				border-radius: @btn-border-radius;
+				background-color: @primary-color;
+				color: @white-color;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-size: @normal-font-size;
+			}
 		}
 		.icon-small{
 			opacity: 0.2;

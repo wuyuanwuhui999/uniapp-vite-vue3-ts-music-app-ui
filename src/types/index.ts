@@ -213,6 +213,42 @@ export type VipInfoType = {
 	lastOrderNo:string | null// 最近订单号
 }
 
+// 会员套餐（getVipPackageList 返回）
+export type VipPackageType = {
+	id:number,// 套餐ID
+	name:string,// 套餐名称
+	packageType:string,// duration=时长套餐 forever=永久
+	price:number,// 现价（元）
+	originalPrice:number | null,// 原价（划线价）
+	durationDays:number,// 有效天数（永久套餐为0）
+	description:string | null,// 套餐说明
+	benefit:Array<string> | null,// 权益说明
+	isRecommend:number,// 是否推荐 1=推荐 0=否
+	sort:number,// 排序
+	status:number// 1=上架 0=下架
+}
+
+// 会员订单（createVipOrder / payVipOrder 返回）
+export type VipOrderType = {
+	orderNo:string,// 订单号
+	payStatus:number,// 0=待支付 1=已支付 2=已取消 3=已退款
+	payType:string | null,// 支付方式
+	payTime:string | null,// 支付时间
+	price:number,// 价格
+	packageId:number,// 套餐ID
+	packageName:string,// 套餐名称
+	durationDays:number,// 有效天数
+	vipStartTime:string | null,// 本单生效起点
+	vipExpireTime:string | null,// 本单生效后到期时间
+	isVip:boolean,// 是否有效会员
+	isExpired:boolean,// 是否已过期
+	isForever:number,// 是否永久会员
+	vipLevel:number,// 会员等级
+	startTime:string | null,// 会员起始时间
+	expireTime:string | null,// 会员到期时间
+	lastOrderNo:string | null// 最近订单号
+}
+
 // 主体数据结构，键是时间前缀，值是该时间前缀下的消息组
 export type ChatStructure = {
 	timeAgo:string,
