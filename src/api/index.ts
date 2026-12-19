@@ -20,10 +20,10 @@ export default {
   deleteFavoriteAuthor: '/service/music/deleteFavoriteAuthor/',// 删除我关注的歌手
   getMusicRecord: '/service/music/getMusicRecord',// 获取播放记录
   getMusicDetail: '/service/music/getMusicDetail',// 歌曲详情（播放地址+总时长）
-  getUserVipInfo: '/service/music/getUserVipInfo',// 查询当前用户会员信息
-  getVipPackageList: '/service/music/getVipPackageList',// 查询会员套餐列表
-  createVipOrder: '/service/music/createVipOrder',// 创建会员订单
-  payVipOrder: '/service/music/payVipOrder',// 支付会员订单（mock）
+  getUserVipInfo: '/service/pay/getUserVipInfo',// 查询当前用户会员信息
+  getVipPackageList: '/service/pay/getVipPackageList',// 查询会员套餐列表
+  createVipOrder: '/service/pay/createVipOrder',// 创建会员订单
+  payVipOrder: '/service/pay/payVipOrder',// 支付会员订单（mock）
   insertMusicRecord: '/service/music/insertMusicRecord',// 记录播放日志
   insertMusicLike: '/service/music/insertMusicLike/',// 插入收藏
   deleteMusicLike: '/service/music/deleteMusicLike/',// 删除收藏
