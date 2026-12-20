@@ -31,8 +31,8 @@
 	import pauseIcon from '../../static/icon_music_playing_grey.png';
 	import MusicAvaterComponent from './MusicAvaterComponent.vue';
 	import icon_no1 from "../../static/icon_no1.png";
-	import icon_no2 from "../../static/icon_no1.png";
-	import icon_no3 from "../../static/icon_no1.png";
+	import icon_no2 from "../../static/icon_no2.png";
+	import icon_no3 from "../../static/icon_no3.png";
 	import icon_like_active from "../../static/icon_like_active.png";
 	import icon_like from "../../static/icon_like.png";
 	import icon_music_menu from "../../static/icon_music_menu.png";
