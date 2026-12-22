@@ -3,15 +3,15 @@
 		<view class="page-header">
 			<image class="icon-back" @click="useBack" :src="icon_back"/>
 			<view class="mode-wrapper">
-				<view class="mode-item" @click="useShowModeDialog">
+				<view class="mode-item mode-item-title" @click="useShowModeDialog">
 					<text class="mode-text">{{ searchMode === 'smart' ? '智能搜索' : '普通搜索' }}</text>
 					<image class="icon-down" :src="icon_down"/>
 				</view>
 				<template v-if="searchMode === 'smart'">
 					<text class="mode-separator">｜</text>
-					<view class="mode-item" @click="useShowModelDialog">
+					<view class="mode-item mode-item-model" @click="useShowModelDialog">
 						<text class="model-name">{{ currentModelName }}</text>
-						<image class="icon-arrow" :src="icon_arrow"/>
+						<image class="icon-down" :src="icon_down"/>
 					</view>
 				</template>
 			</view>
@@ -285,33 +285,40 @@
 			display: flex;
 			flex-direction: row;
 			align-items: center;
-			max-width: 70%;
+			flex:1;
 
 			.mode-item {
 				display: flex;
 				flex-direction: row;
 				align-items: center;
+				flex: 1;
+
+				&.mode-item-title {
+					justify-content: flex-end;
+				}
+
+				&.mode-item-model {
+					justify-content: flex-start;
+				}
 
 				.mode-text {
-					font-size: @font-size-big;
-					font-weight: bold;
+					font-size: @font-size-normal;
 					color: #333;
 				}
 
 				.model-name {
 					font-size: @font-size-normal;
 					color: @sub-title-color;
-					max-width: 200rpx;
 					text-overflow: ellipsis;
 					white-space: nowrap;
 					overflow: hidden;
 				}
 
 				.icon-down {
-					width: @sm-icon-size;
-					height: @sm-icon-size;
+					width: @mini-icon-size;
+					height: @mini-icon-size;
 					margin-left: @small-margin;
-					opacity: 0.6;
+					opacity: 0.2;
 				}
 
 				.icon-arrow {
