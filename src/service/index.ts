@@ -328,8 +328,13 @@ export const deleteFavoriteDirectoryService = (favoriteId:number):Promise<MyAwes
  * @date: 2024-07-08 23:05
  * @author wuwenqiang
  */
-export const searchMusicService = (keyword:string,pageNum:number,pageSize:number):Promise<MyAwesomeData<Array<types.MusicType>>> => {
-    return httpRequest.get<Array<types.MusicType>>(`${api.searchMusic}?keyword=${keyword}&pageNum=${pageNum}&pageSize=${pageSize}`);
+export const searchMusicService = (keyword:string,pageNum:number,pageSize:number,searchMode:string = 'normal',modelId:string = ''):Promise<MyAwesomeData<Array<types.MusicType>>> => {
+    let url = `${api.searchMusic}?keyword=${keyword}&pageNum=${pageNum}&pageSize=${pageSize}&searchMode=${searchMode}`;
+    // 智能搜索必须传 modelId（getModelList 返回的模型 id）
+    if (searchMode === 'smart' && modelId) {
+        url += `&modelId=${modelId}`;
+    }
+    return httpRequest.get<Array<types.MusicType>>(url);
 }
 
 /**
