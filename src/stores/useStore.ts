@@ -136,6 +136,10 @@ export const useStore = defineStore("myStore", {
 				version:this.version,
 				device:this.device
 			}
+			// categoryId 非必传：从分类列表点进来播放的音乐才有，有就传
+			if (this.musicItem.categoryId) {
+				musicRecord.categoryId = this.musicItem.categoryId;
+			}
 			insertMusicRecordService(musicRecord);
 		},
 

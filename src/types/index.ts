@@ -57,6 +57,7 @@ export type MusicType = {
 	lyrics : string, // 歌词
 	isLike : number, // 是否喜欢
 	isFavorite?: number, // 是否收藏（大模型返回的歌曲列表里有该字段）
+	categoryId?: number, // 分类id（getMusicListByCategoryId 返回的音乐带此字段，播放时回传 insertMusicRecord）
 	duration?: number, // 歌曲总时长（秒，getMusicDetail 返回）
 	needVip?: number, // 是否需要会员 1=会员专享 0=免费
 	isPreview?: boolean, // 是否试听（非会员遇到会员歌曲时为 true）
@@ -197,7 +198,8 @@ export type MusicRecordType = {
 	musicId:number,// 音乐id
 	platform:string,// 平台
 	device:string,// 设备型号
-	version:string// 版本
+	version:string,// 版本
+	categoryId?:number// 分类id（可选，从分类列表播放时才有）
 }
 
 // 会员信息（getUserVipInfo 返回）
