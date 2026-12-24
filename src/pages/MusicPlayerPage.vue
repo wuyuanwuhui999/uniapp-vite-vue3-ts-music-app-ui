@@ -312,6 +312,8 @@
 	 * @author wuwenqiang
 	 */
 	store.audio.onEnded(() => {
+		// 播放完成，先上报当前歌曲的播放时长
+		store.reportPlayDuration();
 		// 试听歌曲（非会员遇到会员歌曲）播放完直接播放下一首，不循环
 		if (store.musicItem.isPreview) {
 			if (store.loop === LoopModeEnum.RANDOM) {

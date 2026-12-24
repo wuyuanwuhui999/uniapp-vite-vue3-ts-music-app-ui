@@ -219,8 +219,19 @@ export const payVipOrderService = (orderNo:string):Promise<MyAwesomeData<types.V
  * @date: 2024-03-17 22:12
  * @author wuwenqiang
  */
-export const insertMusicRecordService = (musicRecord:types.MusicRecordType):Promise<MyAwesomeData<number>> => {
-    return httpRequest.post<number>(api.insertMusicRecord,musicRecord);
+export const insertMusicRecordService = (musicRecord:types.MusicRecordType):Promise<MyAwesomeData<types.MusicRecordResponseType>> => {
+    return httpRequest.post<types.MusicRecordResponseType>(api.insertMusicRecord,musicRecord);
+}
+
+/**
+ * @description: 上报播放时长（播放完成/切歌/退出App时调用）
+ * @param {number} recordId 播放记录id（insertMusicRecord 返回的 data.id）
+ * @param {number} playDuration 本次实际播放时长（秒，不含暂停）
+ * @date: 2026-12-24
+ * @author wuwenqiang
+ */
+export const updateMusicRecordPlayDurationService = (recordId:number,playDuration:number):Promise<MyAwesomeData<number>> => {
+    return httpRequest.post<number>(api.updateMusicRecordPlayDuration,{recordId,playDuration});
 }
 
 /**

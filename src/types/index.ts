@@ -202,6 +202,20 @@ export type MusicRecordType = {
 	categoryId?:number// 分类id（可选，从分类列表播放时才有）
 }
 
+// insertMusicRecord 接口返回的播放记录（data 为 JSON 对象，含记录 id）
+export type MusicRecordResponseType = {
+	id:number,// 记录id（播放结束/切歌/退出App时上报播放时长的 recordId）
+	musicId:number,// 音乐id
+	categoryId?:number,// 分类id
+	playDuration?:number,// 本次播放时长（秒）
+	userId?:string,// 用户id
+	platform?:string,// 平台
+	version?:string,// 版本
+	device?:string,// 设备型号
+	createTime?:string,// 创建时间
+	updateTime?:string// 更新时间
+}
+
 // 会员信息（getUserVipInfo 返回）
 export type VipInfoType = {
 	isVip:boolean,// 是否有效会员

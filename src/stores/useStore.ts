@@ -3,7 +3,7 @@ import type {UserDataType} from '../types/index';
 import type {MusicType,MusicRecordType} from '../types/index';
 import { HOST, MUSIC_STORAGE_KEY, MUSIC_LIST_STORAGE_KEY, LOOP_STORAGE_KEY,MUSIC_CLASSIFY_NAME_STORAGE_KEY} from '../common/constant';
 import {LoopModeEnum} from '../common/enum';
-import {insertMusicRecordService,getMusicDetailService} from '../service';
+import {insertMusicRecordService,getMusicDetailService,updateMusicRecordPlayDurationService} from '../service';
 export const useStore = defineStore("myStore", {
     state:() => {
         return {
@@ -22,7 +22,8 @@ export const useStore = defineStore("myStore", {
 			playIndex: -1 as number,// 播放的下标
 			total: 0,
 			loop: LoopModeEnum.ORDER,// 默认顺序播放
-			shareMusicItem: null// 分享的音乐
+			shareMusicItem: null,// 分享的音乐
+			recordId: 0 as number// 当前播放记录id（insertMusicRecord 返回的 data.id，播放结束/切歌/退出App时上报时长用）
 		}
     },
     actions: {
@@ -46,6 +47,7 @@ export const useStore = defineStore("myStore", {
 		 * @author wuwenqiang
 		 */
 		setMusic(musicItem:MusicType,isPlaying:boolean = true){
+			this.reportPlayDuration();// 切歌前先上报上一首歌的播放时长
 			// 先同步设置歌曲基础信息（封面/歌名立即显示）
 			this.musicItem = musicItem;
 			this.isPlaying = isPlaying;
@@ -140,7 +142,26 @@ export const useStore = defineStore("myStore", {
 			if (this.musicItem.categoryId) {
 				musicRecord.categoryId = this.musicItem.categoryId;
 			}
-			insertMusicRecordService(musicRecord);
+			insertMusicRecordService(musicRecord).then((res) => {
+				// 保存记录 id，播放结束/切歌/退出 App 时上报播放时长用
+				this.recordId = res.data?.id || 0;
+			});
+		},
+
+		/**
+		 * @description: 上报当前歌曲的播放时长（播放完成/切歌/退出App时调用）
+		 *              用 insertMusicRecord 返回的 data.id 作为 recordId
+		 * @date: 2026-12-24
+		 * @author wuwenqiang
+		 */
+		reportPlayDuration(){
+			const recordId = this.recordId;
+			if (!recordId) return;
+			const playDuration = Math.floor(this.audio.currentTime || 0);
+			this.recordId = 0;// 重置，避免重复上报
+			if (playDuration > 0) {
+				updateMusicRecordPlayDurationService(recordId, playDuration);
+			}
 		},
 
 		
@@ -150,6 +171,7 @@ export const useStore = defineStore("myStore", {
 		 * @author wuwenqiang
 		 */
 		setClassifyMusic(musicList:Array<MusicType>,musicItem:MusicType,index:number,classifyName:string){
+			this.reportPlayDuration();// 切歌前先上报上一首歌的播放时长
 			this.musicItem = musicList[index];
 			this.musicList = musicList;
 			this.classifyName = classifyName;

@@ -25,6 +25,7 @@ export default {
   createVipOrder: '/service/pay/createVipOrder',// 创建会员订单
   payVipOrder: '/service/pay/payVipOrder',// 支付会员订单（mock）
   insertMusicRecord: '/service/music/insertMusicRecord',// 记录播放日志
+  updateMusicRecordPlayDuration: '/service/music/updateMusicRecordPlayDuration',// 上报播放时长
   insertMusicLike: '/service/music/insertMusicLike/',// 插入收藏
   deleteMusicLike: '/service/music/deleteMusicLike/',// 删除收藏
   getMusicLike: '/service/music/getMusicLike',// 查询我喜欢的歌曲
