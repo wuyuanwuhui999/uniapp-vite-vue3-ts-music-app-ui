@@ -12,6 +12,7 @@ export default {
   getKeywordMusic: '/service/music/getKeywordMusic',//获取搜索关键词
   getMusicCategory: '/service/music/getMusicCategory',//获取音乐分类（data 为数组，字段：id、img、category、classify、create_time、update_time）
   getMusicListByCategoryId: '/service/music/getMusicListByCategoryId',//根据音乐分类的id获取音乐列表
+  getRecommendMusic: '/service/music/getRecommendMusic',// 猜你喜欢（播放热度榜，分页）
   getMusicAuthorListByCategoryId: '/service/music/getMusicAuthorListByCategoryId',// 获取歌手列表
   getCircleListByType: '/service/circle/getCircleListByType',// 获取歌手列表
   getMusicPlayMenu: '/service/music/getMusicPlayMenu',// 获取我的歌单
