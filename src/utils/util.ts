@@ -167,7 +167,7 @@ export const formatTimeAgo = (createTime:string)=> {
       return `${minutes}分钟前`
     } else if (hours < 24) {
       return `${hours}小时前`
-    } else if (days <= 31) {
+    } else if (days <= 30) {
       return `${days}天前`
     } else if (monthsDiff < 12) {
       return `${monthsDiff}个月前`

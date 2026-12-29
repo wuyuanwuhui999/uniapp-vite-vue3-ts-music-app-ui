@@ -92,7 +92,7 @@
 			<scroll-view class="pop-scroll-view side-scroll-view" scroll-y :show-scrollbar="false" @scrolltolower="onScrolltolower">
 				<view class="history-list">
 					<view class="chat-item" :key="item.chatId" v-for="item in chatHistoryData">
-						<text class="chat-time">{{ item.lastTime }}</text>
+						<text class="chat-time">{{ formatTimeAgo(item.lastTime) }}</text>
 						<text class="chat-content" @click="onChat(item)">{{ item.title }}</text>
 					</view>
 				</view>
