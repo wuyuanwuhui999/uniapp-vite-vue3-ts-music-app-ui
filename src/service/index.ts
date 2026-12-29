@@ -423,12 +423,21 @@ export const getCircleByLastUpdateTimeService = (lastUpdateTime:string):Promise<
 }
 
 /**
- * @description: 获取聊天对话历史记录
- * @date: 2025-05-16 00:19
+ * @description: 获取ai会话列表（每个会话一条，分页）
+ * @date: 2026-12-26
  * @author wuwenqiang
  */
-export const getChatHistoryService = (pageNum:number,pageSize:number):Promise<MyAwesomeData<Array<types.ChatHistoryType>>> => {
-    return httpRequest.get<Array<types.ChatHistoryType>>(`${api.getChatHistory}?pageNum=${pageNum}&pageSize=${pageSize}`);
+export const getChatSessionListService = (pageNum:number,pageSize:number):Promise<MyAwesomeData<Array<types.ChatSessionType>>> => {
+    return httpRequest.get<Array<types.ChatSessionType>>(`${api.getChatSessionList}?pageNum=${pageNum}&pageSize=${pageSize}`);
+}
+
+/**
+ * @description: 获取ai会话详情（某个会话的多轮对话，分页）
+ * @date: 2026-12-26
+ * @author wuwenqiang
+ */
+export const getChatHistoryDetailService = (chatId:string,pageNum:number,pageSize:number):Promise<MyAwesomeData<Array<types.ChatHistoryDetailType>>> => {
+    return httpRequest.get<Array<types.ChatHistoryDetailType>>(`${api.getChatHistoryDetail}?chatId=${chatId}&pageNum=${pageNum}&pageSize=${pageSize}`);
 }
 
 /**

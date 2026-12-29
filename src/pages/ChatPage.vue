@@ -91,9 +91,9 @@
 		<view class="side-wrapper" v-show="showHistory">
 			<scroll-view class="pop-scroll-view side-scroll-view" scroll-y :show-scrollbar="false" @scrolltolower="onScrolltolower">
 				<view class="history-list">
-					<view class="chat-item" :key="items.timeAgo" v-for="items in chatHistoryData">
-						<text class="chat-time">{{ items.timeAgo }}</text>
-						<text class="chat-content" @click="onChat(item)" :key="'chat-content'+index" v-for="item,index in items.list">{{ item[0].prompt }}</text>
+					<view class="chat-item" :key="item.chatId" v-for="item in chatHistoryData">
+						<text class="chat-time">{{ item.lastTime }}</text>
+						<text class="chat-content" @click="onChat(item)">{{ item.title }}</text>
 					</view>
 				</view>
 			</scroll-view>
@@ -119,21 +119,21 @@
 	import MusicListCardComponent from '../components/MusicListCardComponent.vue';
     import type {
       OptionType,
-      ChatHistoryType,
       ChatType,
-      ChatStructure,
       ChatModelType,
-      GroupedByChatIdType,
       FileType,
       PayloadInterface,
       ChatContentSegmentType,
+      ChatSessionType,
+      ChatHistoryDetailType,
     } from '../types';
     import { PositionEnum } from '../enum';
 	import { formatTimeAgo, generateSecureID, parseChatContent } from "../utils/util";
     import {HOST, PAGE_SIZE, COMPANY_ID} from '../common/constant';
 	import api from '@/api';
     import {
-      getChatHistoryService,
+      getChatSessionListService,
+      getChatHistoryDetailService,
       getModelListService,
     } from "../service";
 	import { useStore } from "../stores/useStore";
@@ -145,7 +145,7 @@
 	// 响应式状态
 	let requestTask: UniApp.RequestTask | null = null; // HTTP 流式请求实例
 	const isCompleted = ref<boolean>(true);
-	const chatHistoryData = reactive<Array<ChatStructure>>([]);
+	const chatHistoryData = reactive<Array<ChatSessionType>>([]);
 	const pageNum = ref<number>(1);
 	const showHistory = ref<boolean>(false);
 	const total = ref<number>(0);
@@ -244,30 +244,9 @@
 	 * @author wuwenqiang
 	 */
 	const useChatHistory = () => {
-		chatHistoryData.length = 0;
-		getChatHistoryService(pageNum.value,PAGE_SIZE).then((res) => {
+		getChatSessionListService(pageNum.value,PAGE_SIZE).then((res) => {
 			total.value = res.total;
-			const chatIdGroud:GroupedByChatIdType = {};
-			res.data.forEach((item)=>{
-				item.timeAgo = formatTimeAgo(item.createTime);
-				if(!chatIdGroud[item.chatId]){
-					chatIdGroud[item.chatId] = [];
-				}
-				chatIdGroud[item.chatId].push(item)
-			});
-			for(let key in chatIdGroud){
-				chatIdGroud[key].reverse();
-				const timeAgo:string = chatIdGroud[key][0].timeAgo;
-				let items = chatHistoryData.find((item)=>item.timeAgo === timeAgo);
-				if(!items){
-					items = {
-						timeAgo,
-						list:[]
-					}
-					chatHistoryData.push(items)
-				}
-				items?.list.unshift(chatIdGroud[key])
-			}
+			chatHistoryData.push(...res.data);
 		});
 	}
 
@@ -280,6 +259,7 @@
 		showHistory.value = true;
 		showMenu.value = false;
 		pageNum.value = 1;
+		chatHistoryData.length = 0;
 		useChatHistory();
 	}
 
@@ -317,6 +297,7 @@
 	 */
 	const onScrolltolower = ()=>{
 		if(total.value > pageNum.value * PAGE_SIZE){
+			pageNum.value++;
 			useChatHistory();
 		}
 	}
@@ -326,22 +307,30 @@
 	 * @date: 2024-05-18 12:29
 	 * @author wuwenqiang
 	 */
-	const onChat = (chatHistoryList:Array<ChatHistoryType>)=>{
-		chatList.length = 0;
+	const onChat = (session:ChatSessionType)=>{
+		chatId = session.chatId;
 		showHistory.value = false;
-		chatId = chatHistoryList[0].chatId;
-		chatHistoryList.forEach((item)=>{
-			chatList.push({
-				text:item.prompt,
-				position:PositionEnum.RIGHT,
-			});
-			chatList.push({
-				text:"",
-				start:true,
-				position:PositionEnum.LEFT,
-				thinkContent: item.thinkContent,
-				responseContent: item.responseContent
-			});
+		// 拉取该会话的多轮对话详情，按时间正序填充会话框
+		getChatHistoryDetailService(session.chatId, 1, 100).then((res) => {
+			chatList.length = 0;
+			res.data.forEach((item)=>{
+				// 从 content 里拆分 <think> 思考内容和正文
+				const thinkRegex = /<think>([\s\S]*?)<\/think>/i;
+				const thinkMatch = item.content?.match(thinkRegex);
+				const thinkContent = thinkMatch ? thinkMatch[1] : '';
+				const responseContent = thinkMatch ? item.content.replace(thinkRegex, '') : (item.content || '');
+				chatList.push({
+					text:item.prompt,
+					position:PositionEnum.RIGHT,
+				});
+				chatList.push({
+					text:"",
+					start:true,
+					position:PositionEnum.LEFT,
+					thinkContent,
+					responseContent
+				});
+			})
 		})
 	}	
 

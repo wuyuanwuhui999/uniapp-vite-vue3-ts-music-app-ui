@@ -308,6 +308,27 @@ export type ChatHistoryType = {
   timeAgo:string;// xx分钟、小时、天、月前
 }
 
+// ai会话列表条目（getChatSessionList 返回，每个会话一条）
+export type ChatSessionType = {
+  chatId: string,      // 会话id
+  title: string,       // 会话标题（该会话首条提问，超20字截断）
+  lastPrompt: string,  // 最后一轮提问
+  lastTime: string,    // 最后对话时间（yyyy-MM-dd HH:mm:ss）
+  turnCount: number,   // 轮次数
+}
+
+// ai会话详情条目（getChatHistoryDetail 返回，某会话的一轮对话）
+export type ChatHistoryDetailType = {
+  id: number,          // 记录id
+  userId: string,      // 用户id
+  files?: string,      // 附件
+  chatId: string,      // 会话id
+  prompt: string,      // 该轮提问
+  content: string,     // 该轮回复内容（含 <think> 和 <music> 标签）
+  modelId: string,     // 模型id
+  createTime: string,  // 该轮时间（yyyy-MM-dd HH:mm:ss）
+}
+
 export type GroupedByChatIdType = {
   [chatId: string]: ChatHistoryType[];
 }
