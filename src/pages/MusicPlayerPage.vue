@@ -93,6 +93,7 @@
 			<template #content>
 				<view class="buy-wrapper">
 					<text class="buy-song">{{ store.musicItem.songName }}</text>
+					<text class="buy-author">{{ store.musicItem.authorName }}</text>
 					<text class="buy-price">价格：¥{{ buyOrder?.price ?? store.musicItem.price }}</text>
 					<view class="buy-btn" @click="buyOrder?.orderNo ? onPayOrder() : onConfirmBuy()">
 						{{ buyOrder?.orderNo ? '立即付款' : '确定' }}
@@ -699,24 +700,34 @@
 			display: flex;
 			justify-content: center;
 			align-items: center;
+			background: @white-color;
 		}
 
 		.buy-wrapper {
+			flex: 1;
+			background: @page-background-color;
 			padding: @md-padding;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
-			gap: @middle-margin;
 
 			.buy-song {
 				font-size: @font-size-big;
 				font-weight: bold;
 				text-align: center;
+				margin-top: @middle-margin;
+			}
+
+			.buy-author {
+				font-size: @font-size-normal;
+				color: @sub-title-color;
+				margin-top: @small-margin;
 			}
 
 			.buy-price {
-				font-size: @font-size-normal;
-				color: @warn-color;
+				font-size: @font-size-big;
+				color: @primary-color;
+				margin-top: @middle-margin;
 			}
 
 			.buy-btn {
@@ -726,7 +737,9 @@
 				text-align: center;
 				background-color: @primary-color;
 				color: @white-color;
-				border-radius: @btn-border-radius;
+				border-radius: @big-border-radius;
+				margin-top: auto;
+				margin-bottom: @md-padding;
 			}
 		}
 
