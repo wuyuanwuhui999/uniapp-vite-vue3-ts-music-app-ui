@@ -25,6 +25,9 @@ export default {
   getVipPackageList: '/service/pay/getVipPackageList',// 查询会员套餐列表
   createVipOrder: '/service/pay/createVipOrder',// 创建会员订单
   payVipOrder: '/service/pay/payVipOrder',// 支付会员订单（mock）
+  getPendingMusicOrder: '/service/pay/getPendingMusicOrder',// 查询待支付的单曲订单
+  createMusicOrder: '/service/pay/createMusicOrder',// 创建单曲订单
+  payMusicOrder: '/service/pay/payMusicOrder',// 支付单曲订单（mock）
   insertMusicRecord: '/service/music/insertMusicRecord',// 记录播放日志
   updateMusicRecordPlayDuration: '/service/music/updateMusicRecordPlayDuration',// 上报播放时长
   insertMusicLike: '/service/music/insertMusicLike/',// 插入收藏

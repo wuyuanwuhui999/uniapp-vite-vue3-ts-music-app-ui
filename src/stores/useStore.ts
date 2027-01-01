@@ -83,12 +83,15 @@ export const useStore = defineStore("myStore", {
 				if (!playUrl) {
 					return false;
 				}
-				// 合并详情字段到歌曲对象（localPlayUrl/duration/isPreview/needVip/localPreviewUrl）
+				// 合并详情字段到歌曲对象（localPlayUrl/duration/isPreview/needVip/isVip/isPurchased/price/localPreviewUrl）
 				musicItem.localPlayUrl = detail.localPlayUrl;
 				musicItem.playUrl = detail.playUrl;
 				musicItem.duration = detail.duration;
 				musicItem.isPreview = detail.isPreview ?? !detail.localPlayUrl;
 				musicItem.needVip = detail.needVip;
+				musicItem.isVip = detail.isVip;
+				musicItem.isPurchased = detail.isPurchased;
+				musicItem.price = detail.price;
 				musicItem.localPreviewUrl = detail.localPreviewUrl;
 				this.audio.src = encodeURI(HOST + playUrl);
 				if (isPlaying) {

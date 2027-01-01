@@ -26,6 +26,11 @@
 				<image @click.stop="useComment" class="icon-middle" :src="icon_music_comments" />
 				<image class="icon-middle" @click="showFavoriteDialog = true"
 					:src="isFavorite ? favoriteActiveIcon: favoriteIcon" />
+				<!-- vip 图标：会员/已购显示 active（不可点击），非会员未购显示 vip（可点击购买） -->
+				<image v-if="store.musicItem.needVip === 1 && (store.musicItem.isVip || store.musicItem.isPurchased)"
+					class="icon-middle" :src="icon_vip_active" />
+				<image v-else-if="store.musicItem.needVip === 1" class="icon-middle" @click.stop="onBuyVip"
+					:src="icon_vip" />
 			</view>
 			<view class="play-progress-wrapper">
 				<text class="play-time">{{currentTime}}</text>
@@ -79,6 +84,22 @@
 					:musicId="store.musicItem.id" />
 			</template>
 		</DialogComponent>
+
+		<!-- 单曲购买弹窗 -->
+		<DialogComponent @onClose="showBuyDialog = false" v-if="showBuyDialog">
+			<template #header>
+				<text class="comment-header">购买歌曲</text>
+			</template>
+			<template #content>
+				<view class="buy-wrapper">
+					<text class="buy-song">{{ store.musicItem.songName }}</text>
+					<text class="buy-price">价格：¥{{ buyOrder?.price ?? store.musicItem.price }}</text>
+					<view class="buy-btn" @click="buyOrder?.orderNo ? onPayOrder() : onConfirmBuy()">
+						{{ buyOrder?.orderNo ? '立即付款' : '确定' }}
+					</view>
+				</view>
+			</template>
+		</DialogComponent>
 	</view>
 </template>
 
@@ -95,8 +116,8 @@
 	import likeActiveIcon from '../../static/icon_collection_active.png';
 	import favoriteIcon from '../../static/icon_favorite.png';
 	import favoriteActiveIcon from '../../static/icon_full_star.png';
-	import type { CommentType, MusicType } from '../types';
-	import { insertMusicLikeService, deleteMusicLikeService, getTopCommentListService, getCommentCountService, isMusicFavoriteService } from '../service';
+	import type { CommentType, MusicType, MusicOrderType } from '../types';
+	import { insertMusicLikeService, deleteMusicLikeService, getTopCommentListService, getCommentCountService, isMusicFavoriteService, getPendingMusicOrderService, createMusicOrderService, payMusicOrderService } from '../service';
 	import icon_music_order from '../../static/icon_music_order.png';
 	import icon_music_loop from '../../static/icon_music_loop.png';
 	import icon_music_random from '../../static/icon_music_random.png';
@@ -109,6 +130,8 @@
 	import icon_music_next from "../../static/icon_music_next.png";
 	import icon_music_play_menu from "../../static/icon_music_play_menu.png";
 	import icon_back_white from '../../static/icon_back_white.png';
+	import icon_vip from '../../static/icon_vip.png';
+	import icon_vip_active from '../../static/icon_vip_active.png';
 	
 
 	const angle = ref<number>(0);// 旋转的角度
@@ -123,6 +146,9 @@
 	const commentTotal = ref<number>(0);// 评论总数
 	const isFavorite = ref<boolean>(false);// 是否已经收藏
 	const showFavoriteDialog = ref<boolean>(false);// 显示音乐收藏弹窗
+	const showBuyDialog = ref<boolean>(false);// 显示单曲购买弹窗
+	const buyOrder = ref<MusicOrderType | null>(null);// 当前订单（下单后或待支付订单）
+	const buyLoading = ref<boolean>(false);// 购买中
 	const pageSize = 20;
 	const store = useStore();
 	let musicModel : MusicType | null = null;// 当前歌曲
@@ -378,6 +404,60 @@
 		uni.navigateBack();
 	}
 
+	/**
+	 * @description: 点击 vip 图标，查询待支付订单并弹出购买弹窗
+	 * @date: 2026-12-26
+	 * @author wuwenqiang
+	 */
+	const onBuyVip = () => {
+		getPendingMusicOrderService(store.musicItem.id).then((res) => {
+			const data = res.data;
+			if (data?.hasPendingOrder) {
+				// 有待支付订单：直接显示订单信息和「立即付款」按钮
+				buyOrder.value = data;
+			} else {
+				// 无待支付订单：显示「确定」按钮（下单）
+				buyOrder.value = null;
+			}
+			showBuyDialog.value = true;
+		});
+	}
+
+	/**
+	 * @description: 确定下单（创建单曲订单），下单成功后确定按钮变立即付款
+	 * @date: 2026-12-26
+	 * @author wuwenqiang
+	 */
+	const onConfirmBuy = () => {
+		if (buyLoading.value) return;
+		buyLoading.value = true;
+		createMusicOrderService(store.musicItem.id).then((res) => {
+			buyOrder.value = res.data;// 下单成功，确定按钮变立即付款
+		}).finally(() => {
+			buyLoading.value = false;
+		});
+	}
+
+	/**
+	 * @description: 立即付款（mock 支付单曲订单），支付成功后 icon 变 active 并播放完整歌曲
+	 * @date: 2026-12-26
+	 * @author wuwenqiang
+	 */
+	const onPayOrder = () => {
+		const orderNo = buyOrder.value?.orderNo;
+		if (!orderNo || buyLoading.value) return;
+		buyLoading.value = true;
+		payMusicOrderService(orderNo).then((res) => {
+			uni.showToast({ title: res.msg || '支付成功', icon: 'none' });
+			showBuyDialog.value = false;
+			buyOrder.value = null;
+			// 支付成功后重新拉取详情（已购，拿到完整播放地址）并播放完整歌曲
+			store.loadPlayUrlAndPlay(store.musicItem, true);
+		}).finally(() => {
+			buyLoading.value = false;
+		});
+	}
+
 	store.audio.onTimeUpdate(useRotate);
 
 	watch(() => store.musicItem,
@@ -621,5 +701,34 @@
 			align-items: center;
 		}
 
-	}
-</style>
+		.buy-wrapper {
+			padding: @md-padding;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: @middle-margin;
+
+			.buy-song {
+				font-size: @font-size-big;
+				font-weight: bold;
+				text-align: center;
+			}
+
+			.buy-price {
+				font-size: @font-size-normal;
+				color: @warn-color;
+			}
+
+			.buy-btn {
+				width: 100%;
+				height: @btn-height;
+				line-height: @btn-height;
+				text-align: center;
+				background-color: @primary-color;
+				color: @white-color;
+				border-radius: @btn-border-radius;
+			}
+		}
+
+		}
+		</style>

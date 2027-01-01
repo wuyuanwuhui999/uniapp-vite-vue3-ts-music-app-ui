@@ -60,6 +60,9 @@ export type MusicType = {
 	categoryId?: number, // 分类id（getMusicListByCategoryId 返回的音乐带此字段，播放时回传 insertMusicRecord）
 	duration?: number, // 歌曲总时长（秒，getMusicDetail 返回）
 	needVip?: number, // 是否需要会员 1=会员专享 0=免费
+	isVip?: boolean, // 是否有效会员（getMusicDetail 返回）
+	isPurchased?: boolean, // 是否已购买该单曲（getMusicDetail 返回，永久有效）
+	price?: number, // 单曲价格（元，getMusicDetail 返回；0=不单卖）
 	isPreview?: boolean, // 是否试听（非会员遇到会员歌曲时为 true）
 	localPreviewUrl?: string, // 本地试听地址
 	times : number, //  听过的次数，在获取播放记录的时候才有
@@ -263,6 +266,22 @@ export type VipOrderType = {
 	startTime:string | null,// 会员起始时间
 	expireTime:string | null,// 会员到期时间
 	lastOrderNo:string | null// 最近订单号
+}
+
+// 单曲订单（getPendingMusicOrder / createMusicOrder / payMusicOrder 返回）
+export type MusicOrderType = {
+	hasPendingOrder?: boolean,// 是否有待支付订单（getPendingMusicOrder 返回）
+	orderNo?: string | null,// 订单号
+	payStatus?: number | null,// 0=待支付 1=已支付 2=已取消
+	payType?: string | null,// 支付方式
+	payTime?: string | null,// 支付时间
+	price?: number | null,// 订单金额（元）
+	musicId?: number,// 歌曲id
+	songName?: string | null,// 歌曲名快照
+	authorName?: string | null,// 歌手名快照
+	cover?: string | null,// 封面快照
+	createTime?: string | null,// 下单时间
+	isPurchased?: boolean// 是否已拥有该单曲
 }
 
 // 主体数据结构，键是时间前缀，值是该时间前缀下的消息组
